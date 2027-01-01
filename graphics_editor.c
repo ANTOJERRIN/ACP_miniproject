@@ -24,6 +24,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 
 #ifdef USE_NCURSES
 #include <ncurses.h>
@@ -595,7 +596,6 @@ void listObjects(struct GraphicObject objects[], int objectCount) {
  * Keeps standard error messages clean and prevents hanging buffers.
  */
 int getIntegerInput(const char *prompt, int minVal, int maxVal) {
-    int val;
     char buffer[100];
     while (1) {
         printf("%s", prompt);
@@ -609,12 +609,13 @@ int getIntegerInput(const char *prompt, int minVal, int maxVal) {
             }
 
             char *endptr;
-            val = (int)strtol(buffer, &endptr, 10);
+            errno = 0;
+            long val = strtol(buffer, &endptr, 10);
             
             // Check for fully consumed digit strings
             if (endptr != buffer && *endptr == '\0') {
-                if (val >= minVal && val <= maxVal) {
-                    return val;
+                if (errno != ERANGE && val >= minVal && val <= maxVal) {
+                    return (int)val;
                 } else {
                     printf("Error: Value out of range. Must be between %d and %d.\n", minVal, maxVal);
                 }
@@ -955,7 +956,7 @@ int getNcursesInteger(const char *prompt, int minVal, int maxVal, int promptY, i
         char *endptr;
         val = (int)strtol(inputBuf, &endptr, 10);
         if (endptr != inputBuf && *endptr == '\0') {
-            if (val >= minVal && val <= maxVal) {
+            if (errno != ERANGE && val >= minVal && val <= maxVal) {
                 move(promptY + 1, promptX);
                 clrtoeol();
                 return val;
